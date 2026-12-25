@@ -12,37 +12,78 @@
   <canvas id="game2d"></canvas>
   <div id="game3d" class="hidden"></div>
 
-  <!-- Room 4 3D Visor / Crosshair Overlay -->
+  <!-- Room 4: 3D Server Crypt Range & Ring-Dash Racetrack Overlay -->
   <div id="fps-overlay" class="hidden">
-    <div id="visor-scanlines"></div>
-    <div id="visor-frame">
-      <span class="vf-corner tl"></span>
-      <span class="vf-corner tr"></span>
-      <span class="vf-corner bl"></span>
-      <span class="vf-corner br"></span>
-      <div id="visor-status-tag">NETRUNNER VISOR // ACTIVE</div>
-    </div>
-    <div id="fps-crosshair">
-      <div class="ch-dot"></div>
-      <div class="ch-ring"></div>
-      <div id="hack-lock-ring">
-        <svg viewBox="0 0 64 64">
-          <circle cx="32" cy="32" r="28" class="lock-bg"></circle>
-          <circle cx="32" cy="32" r="28" class="lock-fg" id="hack-lock-arc"></circle>
-        </svg>
-        <div id="hack-lock-label">LOCKING...</div>
-      </div>
-    </div>
-    <div id="boss-hud">
-      <div class="boss-title-row">
-        <span class="boss-name">TYBALT // SERVER CRYPT ENFORCER</span>
-        <span id="boss-shield-badge" class="shield-on">SHIELDED (2 PYLONS)</span>
+    <!-- Score & Turn Boss Bar -->
+    <div id="r4-boss-bar">
+      <div class="r4-bar-row">
+        <span class="r4-title">TYBALT // SERVER CRYPT RANGE</span>
+        <span class="r4-pill">SCORE: <strong id="r4-score-val">0 / 150</strong></span>
+        <span class="r4-pill gold">TURN: <strong id="r4-turn-val">1 / 4</strong></span>
       </div>
       <div class="boss-bar-track">
-        <div id="boss-hp-fill"></div>
+        <div id="r4-score-fill"></div>
       </div>
-      <div class="boss-hint" id="boss-hint">TIP: Toggle VISOR to slow time &amp; hack red Shield Pylons or Ceiling Turrets</div>
     </div>
+
+    <!-- Subtle Flight / Racetrack Telemetry Readout -->
+    <div id="r4-telemetry" class="hidden">
+      <div class="r4-tel-item"><span>POWER</span><strong id="r4-tel-power">0%</strong></div>
+      <div class="r4-tel-item"><span>HANG / DIST</span><strong id="r4-tel-dist">0.00s</strong></div>
+      <div class="r4-tel-item"><span>RINGS</span><strong id="r4-tel-rings">0</strong></div>
+    </div>
+
+    <!-- Status Callout Banner -->
+    <div id="r4-banner" class="hidden">AIM FOR A FLOOR CUP (10–50 PTS) &amp; HOLD TO DRIVE!</div>
+
+    <!-- Phase 1: FPS Tee Controls (Hold-to-Charge Power + Steady Aim) -->
+    <div id="r4-tee-controls">
+      <div class="r4-power-wrap">
+        <div class="r4-power-ticks">
+          <span>+10</span><span>+20</span><span>+35</span><span>+50</span>
+        </div>
+        <div class="r4-power-track">
+          <div id="r4-power-fill"></div>
+        </div>
+      </div>
+      <div class="r4-tee-btns">
+        <button id="r4-drive-btn" class="r1-swing-cta stage1">HOLD TO DRIVE (SPACE)</button>
+        <button id="r4-steady-btn" class="r4-steady-btn">STEADY (25% LUCK)</button>
+      </div>
+      <div class="r4-tee-hint">Drag screen (or A/D) to aim landing ring onto a Floor Cup • Hold to drive with hangtime!</div>
+    </div>
+
+    <!-- Phase 2: Racetrack Left / Right Steering Controls -->
+    <div id="r4-race-controls" class="hidden">
+      <button id="r4-steer-left" class="r4-steer-btn">◀ LEFT</button>
+      <button id="r4-steer-right" class="r4-steer-btn">RIGHT ▶</button>
+    </div>
+
+    <!-- Room 4 Victory Popup (Score >= 150) -->
+    <div id="r4-victory-modal" class="r2-modal-backdrop hidden">
+      <div class="r2-math-card r4-result-card">
+        <div class="modal-eyebrow">FIREWALL SHATTERED // 150+ PTS</div>
+        <h2 class="modal-title">TYBALT DEFEATED!</h2>
+        <p class="r4-quote">"No—impossible! My firewall... broken by a putting iron?!"</p>
+        <button id="r4-btn-room5" class="primary-cta">ENTER THE VAULT TOMB (ROOM 5) →</button>
+      </div>
+    </div>
+
+    <!-- Room 4 Lose Popup (Turn 4 Finished < 150) -->
+    <div id="r4-defeat-modal" class="r2-modal-backdrop hidden">
+      <div class="r2-math-card r4-result-card defeat">
+        <div class="modal-eyebrow crimson">OUT OF TURNS // FIREWALL HELD</div>
+        <h2 class="modal-title">TYBALT WINS — TRY AGAIN</h2>
+        <p class="modal-desc">Final Score: <strong id="r4-defeat-score">0 / 150</strong>. Your upgrades and stats are preserved.</p>
+        <button id="r4-btn-retry" class="primary-cta">RETRY ROOM 4</button>
+      </div>
+    </div>
+
+    <!-- LUCK Instant-Advance Button (kept active across all rooms) -->
+    <button id="btn-luck-r4" class="act-btn luck-btn r1-luck-corner">
+      <span class="btn-main">LUCK</span>
+      <span class="btn-sub">Q</span>
+    </button>
   </div>
 
   <!-- Top Compact Translucent HUD -->
@@ -287,6 +328,103 @@
     </div>
   </div>
 
+  <!-- Room 3: Back Nine Hedge Maze Overlay (EMP Banner & Hacker Space Timing Modal) -->
+  <div id="room3-ui" class="hidden">
+    <div id="r3-emp-banner" class="hidden">⚡ EMP ACTIVE — CARTS FLEEING!</div>
+
+    <div id="r3-hack-modal" class="r2-modal-backdrop hidden">
+      <div class="r2-math-card r3-hack-card">
+        <div class="r2-math-head">
+          <span id="r3-hack-title">HACKER SPACE A // VAULT OVERRIDE</span>
+          <button id="r3-hack-cancel" class="r1-mini-btn">ESC</button>
+        </div>
+        <p id="r3-hack-sub" class="r3-hack-sub">Tap LOCK OVERRIDE inside the glowing emerald band!</p>
+        <div class="r3-timing-track">
+          <div class="r3-timing-sweet"></div>
+          <div id="r3-hack-needle" class="r1-acc-needle"></div>
+        </div>
+        <div id="r3-hack-status" class="r3-hack-status">Press SPACE / E or tap LOCK OVERRIDE</div>
+        <button id="r3-hack-lock-btn" class="r1-swing-cta stage1">⚡ LOCK OVERRIDE (SPACE)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room 5: The Vault Tomb (Visual Sliding-Tile Hacking Puzzle & Hand-Drawn Final Payoff) -->
+  <div id="room5-ui" class="hidden">
+    <!-- Subtle Pulsing Sedative Edge-Blur Overlay -->
+    <div id="r5-sedative-blur"></div>
+
+    <!-- Foreground 3x3 Sliding-Tile Hacking Puzzle (anchored bottom-right near terminal so duel stays visible!) -->
+    <div id="r5-puzzle-panel">
+      <div class="r5-puz-head">
+        <div class="r5-puz-title-col">
+          <span class="r5-puz-tag">BIOMETRIC OVERRIDE // 3×3</span>
+          <span id="r5-moves" class="r5-moves">MOVES: 0</span>
+        </div>
+        <img id="r5-crest-preview" class="r5-crest-preview" alt="Keycard Target">
+        <button id="r5-btn-reset" class="r1-mini-btn">RESET</button>
+      </div>
+
+      <!-- Sedative Countdown Timer Bar -->
+      <div class="r5-timer-row">
+        <span class="r5-timer-lbl">SEDATIVE</span>
+        <div class="r5-timer-track">
+          <div id="r5-timer-fill"></div>
+        </div>
+        <span id="r5-timer-val">60.0s</span>
+      </div>
+
+      <!-- 3x3 Movable Tile Grid -->
+      <div id="r5-tile-grid" class="r5-tile-grid"></div>
+      <div class="r5-puz-hint">Tap any tile next to the gap to restore the crest</div>
+    </div>
+
+    <!-- Sedative Timeout Retry Modal (Preserves Earlier Rooms & Upgrades) -->
+    <div id="r5-timeout-modal" class="r2-modal-backdrop hidden">
+      <div class="r2-math-card r4-result-card defeat">
+        <div class="modal-eyebrow crimson">SEDATIVE OVERLOAD // CONNECTION LOST</div>
+        <h2 class="modal-title">SYSTEM LOCKED OUT</h2>
+        <p class="modal-desc">The C ApUl@s sedative pulled you under before the biometric override finished. All upgrades and earlier progress are safe.</p>
+        <button id="r5-btn-retry" class="primary-cta">RETRY ROOM 5</button>
+      </div>
+    </div>
+
+    <!-- Payoff Reveal: Original Hand-Drawn romeojuliet.jpg + Final Choice Modal Below -->
+    <div id="r5-payoff-overlay" class="hidden">
+      <div class="r5-payoff-stage">
+        <div class="r5-sketch-frame">
+          <div class="r5-sketch-badge">GLASS BARRIER OVERRIDDEN // STAR-CROSSED REUNION</div>
+          <img src="romeojuliet.jpg" alt="Romeo and Juliet Hand-Drawn Sketch" class="r5-sketch-img">
+        </div>
+
+        <div class="r5-choice-panel">
+          <div class="r5-choice-head">
+            <span class="r5-choice-eyebrow">FINAL CHOICE // VERONA'S FATE</span>
+            <h3>Romeo &amp; Juliet stand free inside the Vault Tomb. Choose how tonight ends:</h3>
+          </div>
+          <div class="r5-choice-grid">
+            <button class="r5-choice-btn capulet-border" data-choice="expose">
+              <div class="choice-badge">ENDING 01 // TRUTH PROTOCOL</div>
+              <strong>EXPOSE BOTH FAMILIES</strong>
+              <span>Broadcast Tybalt's kill-switch and feud logs across the city, ending the C ApUl@s &amp; M12GUIs war publicly.</span>
+            </button>
+            <button class="r5-choice-btn montague-border" data-choice="fake">
+              <div class="choice-badge">ENDING 02 // GHOST PROTOCOL</div>
+              <strong>FAKE THEIR DEATHS</strong>
+              <span>Rewrite the club's biometric servers so Juliet &amp; Romeo flatline on paper and slip out into the night together.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Room 5 LUCK Instant-Solve / Skip Button (kept active across all rooms) -->
+    <button id="btn-luck-r5" class="act-btn luck-btn r5-luck-corner">
+      <span class="btn-main">LUCK</span>
+      <span class="btn-sub">Q</span>
+    </button>
+  </div>
+
   <!-- Screen Effects: Damage Vignette, Glitch Transition, Core Shatter Flash -->
   <div id="damage-flash"></div>
   <div id="glitch-transition" class="hidden">
@@ -356,6 +494,9 @@
     <div class="modal-panel end-panel">
       <div class="modal-eyebrow" id="end-eyebrow">EXTRACTION COMPLETE</div>
       <h2 class="modal-title" id="end-title">STAR-CROSSED DATA LIBERATED</h2>
+      <div class="end-sketch-wrap">
+        <img src="romeojuliet.jpg" alt="Romeo and Juliet" class="end-sketch-img">
+      </div>
       <p class="modal-desc" id="end-epilogue"></p>
       <div class="stats-grid" id="end-stats"></div>
       <div class="upgrades-summary">
@@ -394,7 +535,9 @@
   <script src="rooms.js"></script>
   <script src="room1_golf.js"></script>
   <script src="room2_conservatory.js"></script>
+  <script src="room3_maze.js"></script>
   <script src="room4_fps.js"></script>
+  <script src="room5_vault.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -50,8 +50,10 @@
   let roomData = null;
   let room1 = null;
   let room2 = null;
+  let room3 = null;
   let room4 = null;
-  let mode = '2d'; // 'room1' | 'room2' | '2d' | '3d'
+  let room5 = null;
+  let mode = '2d'; // 'room1' | 'room2' | 'room3' | 'room5' | '2d' | '3d'
 
   // Custom Animated 4-Frame Player Sprite Sheet (derived from golfer sketch)
   const playerSpriteImg = new Image();
@@ -189,12 +191,10 @@
 
   // Reset full run state back to Room 1
   function resetRunState() {
-    if (room1) {
-      room1.unmount();
-    }
-    if (room2) {
-      room2.unmount();
-    }
+    if (room1) room1.unmount();
+    if (room2) room2.unmount();
+    if (room3) room3.unmount();
+    if (room5) room5.unmount();
     if (room4) {
       room4.dispose();
       room4 = null;
@@ -285,9 +285,10 @@
       return;
     }
 
-    if (room1) {
-      room1.unmount();
-    }
+    if (room1) room1.unmount();
+    if (room2 && roomNum !== 2) room2.unmount();
+    if (room3 && roomNum !== 3) room3.unmount();
+    if (room5 && roomNum !== 5) room5.unmount();
 
     if (roomNum === 2) {
       // Mount Room 2: The Balcony Conservatory (Isometric Dodge, Math Hack & NUR5-E Pop-Up)
@@ -302,7 +303,7 @@
       controlsLayer.classList.remove('hidden');
       actions3d.classList.add('hidden');
       actions2d.classList.remove('hidden');
-      aimHint.textContent = 'DODGE DRONES • HACK TERMINAL • PUTT CUP';
+      aimHint.textContent = 'DRAG / SWING AT DRONES • HACK TERMINAL • PUTT CUP';
 
       if (!room2) {
         room2 = new V.Room2Conservatory({
@@ -320,9 +321,40 @@
       return;
     }
 
-    if (room2) {
-      room2.unmount();
+    if (roomNum === 3) {
+      // Mount Room 3: The Back Nine Gauntlet (Pac-Man Hedge Maze + Autonomous Golf Carts)
+      mode = 'room3';
+      if (room4) {
+        room4.dispose();
+        room4 = null;
+      }
+      game3dEl.classList.add('hidden');
+      fpsOverlay.classList.add('hidden');
+      canvas.classList.remove('hidden');
+      controlsLayer.classList.remove('hidden');
+      actions3d.classList.add('hidden');
+      actions2d.classList.remove('hidden');
+      aimHint.textContent = 'HACK WEST & EAST SPACES • GRAB CORNER EMP • SWING CARTS';
+
+      if (!room3) {
+        room3 = new V.Room3Maze({
+          state,
+          hasUpgrade,
+          addLuck,
+          damagePlayer,
+          showComms,
+          onEliminationReward,
+          onRoom3Complete: () => {
+            room3.unmount();
+            state.roomsCleared = Math.max(state.roomsCleared, 3);
+            triggerGlitchToRoom4();
+          }
+        });
+      }
+      room3.mount();
+      return;
     }
+
     controlsLayer.classList.remove('hidden');
 
     const hasDash = hasUpgrade('sand_wedge_dash');
@@ -330,17 +362,16 @@
     document.getElementById('btn-dash-3d').classList.toggle('hidden', !hasDash);
 
     if (roomNum === 4) {
-      // Mount Three.js 3D FPS Mode
+      // Mount Room 4: Low-Poly 3D Server Crypt Range & Ring-Dash Racetrack (Three.js)
       mode = '3d';
       canvas.classList.add('hidden');
+      controlsLayer.classList.add('hidden');
       game3dEl.classList.remove('hidden');
       fpsOverlay.classList.remove('hidden');
-      actions2d.classList.add('hidden');
-      actions3d.classList.remove('hidden');
-      aimHint.textContent = 'DRAG RIGHT TO LOOK • VISOR HACKS PYLONS';
+      hideComms();
 
-      document.getElementById('hud-room-title').textContent = 'ROOM 4/5 — PENTHOUSE SERVER CRYPT (3D)';
-      document.getElementById('hud-objective-text').textContent = 'Hack Shield Pylons & Defeat Tybalt';
+      document.getElementById('hud-room-title').textContent = 'ROOM 4/5 — SERVER CRYPT RANGE (3D)';
+      document.getElementById('hud-objective-text').textContent = 'Score 150 PTS in 4 Turns to Shatter Tybalt!';
 
       room4 = new V.Room4FPS(game3dEl, {
         state,
@@ -352,6 +383,39 @@
         onRoom4Victory: handleRoom4Victory
       });
       room4.mount();
+      return;
+    }
+
+    if (roomNum === 5) {
+      // Mount Room 5: The Vault Tomb (Visual 3x3 Sliding-Tile Hacking Puzzle + Hand-Drawn Payoff)
+      mode = 'room5';
+      if (room4) {
+        room4.dispose();
+        room4 = null;
+      }
+      game3dEl.classList.add('hidden');
+      fpsOverlay.classList.add('hidden');
+      controlsLayer.classList.add('hidden');
+      canvas.classList.remove('hidden');
+      hideComms();
+
+      if (!room5) {
+        room5 = new V.Room5Vault({
+          state,
+          hasUpgrade,
+          addLuck,
+          showComms,
+          onRoom5Choice: (choice) => {
+            if (room5 && room5.elPayoffOverlay) {
+              room5.elPayoffOverlay.classList.add('hidden');
+              room5.elPayoffOverlay.classList.remove('visible');
+            }
+            state.roomsCleared = 5;
+            finishWithEnding(choice);
+          }
+        });
+      }
+      room5.mount();
       return;
     }
 
@@ -514,12 +578,12 @@
       eyebrowEl.textContent = 'ENDING 01 // TRUTH PROTOCOL EXECUTED';
       titleEl.textContent = 'BOTH FAMILIES EXPOSED';
       epilogueEl.textContent =
-        'You broadcast Tybalt\'s kill-switch ledger to every screen across Verona. By sunrise, both the C ApUl@s and M12GUIs syndicates collapse under public scrutiny—and Romeo & Juliet walk free into a city without walls.';
+        'You broadcast Tybalt\'s kill-switch and both families\' blood-feud logs across every billboard and feed in Verona. By dawn, the C ApUl@s and M12GUIs syndicates crumble under public outrage—and Romeo & Juliet walk out of the Vault Tomb into a city finally free of their feud.';
     } else {
       eyebrowEl.textContent = 'ENDING 02 // GHOST PROTOCOL EXECUTED';
-      titleEl.textContent = 'CLEAN VANISH AT SUNRISE';
+      titleEl.textContent = 'GONE INTO THE NIGHT';
       epilogueEl.textContent =
-        'You rewrite the country club\'s biometric ledger while the hover-skiff climbs above the emerald skyline. To the C ApUl@s and M12GUIs, all three of you are ghosts—free to start anew beyond Verona\'s fairway.';
+        'You rewrite the country club\'s biometric servers so Juliet and Romeo flatline cleanly on paper while the vault doors hiss open. Leaving the C ApUl@s and M12GUIs fighting over empty records, the two slip out into the cool midnight rain together.';
     }
 
     document.getElementById('end-stats').innerHTML = `
@@ -870,14 +934,17 @@
       state.roomsCleared = Math.max(state.roomsCleared, 2);
       loadRoom(3);
     } else if (state.room === 3) {
+      if (room3) room3.unmount();
       state.roomsCleared = Math.max(state.roomsCleared, 3);
       triggerGlitchToRoom4();
     } else if (state.room === 4) {
       handleRoom4Victory();
     } else if (state.room === 5) {
-      if (roomData && roomData.holeFlag) roomData.holeFlag.sunk = true;
-      if (roomData && roomData.skiff) roomData.skiff.forcefield = false;
-      openFinalChoiceModal();
+      if (room5) {
+        room5.triggerPayoffReveal();
+      } else {
+        openFinalChoiceModal();
+      }
     }
   }
 
@@ -2666,18 +2733,23 @@
 
     bindTap('btn-swing-2d', () => {
       if (mode === 'room2' && room2) room2.triggerSwingAction();
+      else if (mode === 'room3' && room3) room3.triggerSwingAction();
       else triggerSwing2D();
     });
     bindTap('btn-hack-2d', () => {
       if (mode === 'room2' && room2) room2.triggerHackAction();
+      else if (mode === 'room3' && room3) room3.triggerHackAction();
       else triggerHack2D();
     });
     bindTap('btn-dash-2d', () => {
       if (mode === 'room2' && room2) room2.triggerDashAction(getMoveInput());
+      else if (mode === 'room3' && room3) room3.triggerDashAction(getMoveInput());
       else triggerDash2D();
     });
     bindTap('btn-luck-2d', triggerLuck2D);
     bindTap('btn-luck-r1', advanceToNextRoom);
+    bindTap('btn-luck-r4', advanceToNextRoom);
+    bindTap('btn-luck-r5', advanceToNextRoom);
 
     bindTap('btn-fire-3d', () => room4 && room4.fire(false));
     bindTap('btn-visor-3d', () => room4 && room4.toggleVisor());
@@ -2838,29 +2910,27 @@
       V.audio.ensure();
 
       if (e.code === 'Space') {
-        if (mode === 'room1') return; // Handled by Room1Golf two-stage hold/release swing
+        if (mode === 'room1' || mode === '3d' || mode === 'room5') return; // Handled by dedicated room modules
         e.preventDefault();
         if (mode === 'room2' && room2) room2.triggerSwingAction();
+        else if (mode === 'room3' && room3) room3.triggerSwingAction();
         else if (mode === '2d') triggerSwing2D();
-        else if (room4) room4.fire(false);
       } else if (e.code === 'KeyE') {
-        if (mode === 'room1') return;
+        if (mode === 'room1' || mode === '3d' || mode === 'room5') return;
         if (mode === 'room2' && room2) room2.triggerHackAction();
+        else if (mode === 'room3' && room3) room3.triggerHackAction();
         else if (mode === '2d') triggerHack2D();
-        else if (room4) room4.toggleVisor();
       } else if (e.code === 'Escape') {
         if (mode === 'room2' && room2 && room2.phase === 'math_hack') room2.closeMathHack();
+        else if (mode === 'room3' && room3 && room3.hackingSpace) room3.closeHackModal(false);
       } else if (e.code === 'KeyQ') {
         if (mode === 'room1' && room1 && room1.jumbleActive) return;
         advanceToNextRoom();
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        if (mode === 'room1') return;
+        if (mode === 'room1' || mode === '3d' || mode === 'room5') return;
         if (mode === 'room2' && room2) room2.triggerDashAction(getMoveInput());
+        else if (mode === 'room3' && room3) room3.triggerDashAction(getMoveInput());
         else if (mode === '2d') triggerDash2D();
-        else if (room4) {
-          const mv = getMoveInput();
-          room4.triggerDash(mv.x, mv.y);
-        }
       }
     });
 
@@ -2909,6 +2979,12 @@
       } else if (mode === 'room2' && room2) {
         room2.update(rawDt, getMoveInput());
         room2.draw(ctx, window.innerWidth, window.innerHeight);
+      } else if (mode === 'room3' && room3) {
+        room3.update(rawDt, getMoveInput());
+        room3.draw(ctx, window.innerWidth, window.innerHeight);
+      } else if (mode === 'room5' && room5) {
+        room5.update(rawDt);
+        room5.draw(ctx, window.innerWidth, window.innerHeight);
       } else if (mode === '2d') {
         update2D(rawDt);
         draw2D();
@@ -2927,6 +3003,10 @@
       room1.draw(ctx, window.innerWidth, window.innerHeight);
     } else if (mode === 'room2' && room2) {
       room2.draw(ctx, window.innerWidth, window.innerHeight);
+    } else if (mode === 'room3' && room3) {
+      room3.draw(ctx, window.innerWidth, window.innerHeight);
+    } else if (mode === 'room5' && room5) {
+      room5.draw(ctx, window.innerWidth, window.innerHeight);
     } else if (mode === '2d' && roomData) {
       draw2D();
     }
