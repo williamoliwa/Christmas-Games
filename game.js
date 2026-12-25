@@ -49,16 +49,17 @@
   // Runtime 2D Room State
   let roomData = null;
   let room1 = null;
+  let room2 = null;
   let room4 = null;
-  let mode = '2d'; // 'room1' | '2d' | '3d'
+  let mode = '2d'; // 'room1' | 'room2' | '2d' | '3d'
 
-  // Custom Player Token Sprite (user's hand-drawn golfer sketch)
-  const playerTokenImg = new Image();
-  let playerTokenLoaded = false;
-  playerTokenImg.onload = () => {
-    playerTokenLoaded = true;
+  // Custom Animated 4-Frame Player Sprite Sheet (derived from golfer sketch)
+  const playerSpriteImg = new Image();
+  let playerSpriteLoaded = false;
+  playerSpriteImg.onload = () => {
+    playerSpriteLoaded = true;
   };
-  playerTokenImg.src = 'player_token.png';
+  playerSpriteImg.src = 'player_sprite.png';
 
   let player = null;
   let balls = [];
@@ -191,6 +192,9 @@
     if (room1) {
       room1.unmount();
     }
+    if (room2) {
+      room2.unmount();
+    }
     if (room4) {
       room4.dispose();
       room4 = null;
@@ -254,6 +258,7 @@
     if (roomNum === 1) {
       // Mount Room 1: Turn-Based Golf & MercUI2o Dialogue Encounter
       mode = 'room1';
+      if (room2) room2.unmount();
       if (room4) {
         room4.dispose();
         room4 = null;
@@ -282,6 +287,41 @@
 
     if (room1) {
       room1.unmount();
+    }
+
+    if (roomNum === 2) {
+      // Mount Room 2: The Balcony Conservatory (Isometric Dodge, Math Hack & NUR5-E Pop-Up)
+      mode = 'room2';
+      if (room4) {
+        room4.dispose();
+        room4 = null;
+      }
+      game3dEl.classList.add('hidden');
+      fpsOverlay.classList.add('hidden');
+      canvas.classList.remove('hidden');
+      controlsLayer.classList.remove('hidden');
+      actions3d.classList.add('hidden');
+      actions2d.classList.remove('hidden');
+      aimHint.textContent = 'DODGE DRONES • HACK TERMINAL • PUTT CUP';
+
+      if (!room2) {
+        room2 = new V.Room2Conservatory({
+          state,
+          hasUpgrade,
+          addLuck,
+          damagePlayer,
+          showComms,
+          onRoom2Complete: () => {
+            openUpgradeModal(2);
+          }
+        });
+      }
+      room2.mount();
+      return;
+    }
+
+    if (room2) {
+      room2.unmount();
     }
     controlsLayer.classList.remove('hidden');
 
@@ -334,6 +374,9 @@
       y: roomData.spawn.y,
       r: 16,
       facing: 0,
+      moving: false,
+      walkPhase: 0,
+      swingAnim: 0,
       speed: 220,
       swingCd: 0,
       hackCd: 0,
@@ -669,6 +712,7 @@
     if (!isCrit) state.balls = Math.max(0, state.balls - 1);
 
     player.facing = angle;
+    player.swingAnim = 0.28;
     const speed = isCrit ? 760 : 610;
     const maxBounces = hasUpgrade('bank_shot') ? 3 : 2;
 
@@ -694,6 +738,7 @@
   function triggerSwing2D() {
     if (!player || state.status !== 'playing' || player.swingCd > 0) return;
     player.swingCd = 0.45;
+    player.swingAnim = 0.28;
     V.audio.playSwing();
 
     const angle = aim.active ? aim.angle : player.facing;
@@ -821,6 +866,7 @@
       state.roomsCleared = Math.max(state.roomsCleared, 1);
       loadRoom(2);
     } else if (state.room === 2) {
+      if (room2) room2.unmount();
       state.roomsCleared = Math.max(state.roomsCleared, 2);
       loadRoom(3);
     } else if (state.room === 3) {
@@ -983,19 +1029,24 @@
 
     // Cooldowns
     if (player.swingCd > 0) player.swingCd = Math.max(0, player.swingCd - rawDt);
+    if (player.swingAnim > 0) player.swingAnim = Math.max(0, player.swingAnim - rawDt);
     if (player.hackCd > 0) player.hackCd = Math.max(0, player.hackCd - rawDt);
     if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - rawDt);
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - rawDt);
 
     // Move Player (snappy even during slow-mo)
     const mv = getMoveInput();
+    player.moving = false;
     if (player.dashTimer > 0) {
       player.dashTimer -= rawDt;
       player.x += player.dashVx * rawDt;
       player.y += player.dashVy * rawDt;
+      player.moving = true;
     } else if (Math.hypot(mv.x, mv.y) > 0.05) {
       player.x += mv.x * player.speed * rawDt;
       player.y += mv.y * player.speed * rawDt;
+      player.moving = true;
+      player.walkPhase += rawDt * 9.5;
       if (!aim.active) {
         player.facing = Math.atan2(mv.y, mv.x);
       }
@@ -2437,72 +2488,68 @@
 
   function drawPlayer2D() {
     const aimAngle = aim.active ? aim.angle : player.facing;
-    const tokenR = 29;
     const flashHit = player.invulnTimer > 0 && Math.floor(roomTime * 20) % 2 === 0;
+
+    let frameIdx = 0;
+    if (player.swingAnim > 0) frameIdx = 3;
+    else if (player.moving) frameIdx = Math.floor(player.walkPhase) % 2 === 0 ? 1 : 2;
+    const idleBob = player.moving ? 0 : Math.sin(roomTime * 4.5) * 2;
+    const spriteSize = 76;
 
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Soft ground shadow under token
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    // Soft ground shadow & neon foot ring
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(0, tokenR - 3, tokenR * 0.88, tokenR * 0.36, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 24, 21, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing outer neon ring
     const ringCol = flashHit ? '#ffffff' : state.luck >= 100 ? '#ffcc33' : '#00f59b';
     ctx.strokeStyle = ringCol;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.4;
     ctx.shadowColor = ringCol;
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 12;
     ctx.beginPath();
-    ctx.arc(0, 0, tokenR, 0, Math.PI * 2);
+    ctx.ellipse(0, 23, 20, 8, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Luminous pearl token medallion disc so hand-drawn ink sketch pops crisply
-    const discGrad = ctx.createRadialGradient(-6, -8, 4, 0, 0, tokenR);
-    discGrad.addColorStop(0, '#ffffff');
-    discGrad.addColorStop(0.82, '#edf9f4');
-    discGrad.addColorStop(1, '#c8ece1');
-    ctx.fillStyle = discGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, tokenR - 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clip and render the user's golfer sketch inside the player token
-    if (playerTokenLoaded) {
+    // Animated 4-frame golfer sprite (flips cleanly left/right)
+    if (playerSpriteLoaded) {
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(0, 0, tokenR - 2, 0, Math.PI * 2);
-      ctx.clip();
-
-      // Mirror horizontally when aiming/facing right (original sketch faces left)
-      const faceRight = Math.cos(aimAngle) >= 0;
-      if (faceRight) ctx.scale(-1, 1);
-
-      const imgSize = tokenR * 2.02;
-      ctx.drawImage(playerTokenImg, -imgSize / 2, -imgSize / 2 + 1, imgSize, imgSize);
+      ctx.translate(0, idleBob - 10);
+      if (Math.cos(aimAngle) >= 0) ctx.scale(-1, 1);
+      ctx.drawImage(
+        playerSpriteImg,
+        frameIdx * 256,
+        0,
+        256,
+        256,
+        -spriteSize / 2,
+        -spriteSize / 2,
+        spriteSize,
+        spriteSize
+      );
       ctx.restore();
     } else {
-      // Fallback minimalist visor dot while image loads
       ctx.fillStyle = '#122c3c';
       ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Small glowing directional aim chevron orbiting outside the token ring
+    // Small glowing directional aim chevron
     ctx.save();
     ctx.rotate(aimAngle);
     ctx.fillStyle = '#00e5ff';
     ctx.shadowColor = '#00e5ff';
     ctx.shadowBlur = 8;
     ctx.beginPath();
-    ctx.moveTo(tokenR + 10, 0);
-    ctx.lineTo(tokenR + 2, -5);
-    ctx.lineTo(tokenR + 4, 0);
-    ctx.lineTo(tokenR + 2, 5);
+    ctx.moveTo(31, 0);
+    ctx.lineTo(23, -4.5);
+    ctx.lineTo(25, 0);
+    ctx.lineTo(23, 4.5);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -2617,9 +2664,18 @@
       });
     };
 
-    bindTap('btn-swing-2d', triggerSwing2D);
-    bindTap('btn-hack-2d', triggerHack2D);
-    bindTap('btn-dash-2d', triggerDash2D);
+    bindTap('btn-swing-2d', () => {
+      if (mode === 'room2' && room2) room2.triggerSwingAction();
+      else triggerSwing2D();
+    });
+    bindTap('btn-hack-2d', () => {
+      if (mode === 'room2' && room2) room2.triggerHackAction();
+      else triggerHack2D();
+    });
+    bindTap('btn-dash-2d', () => {
+      if (mode === 'room2' && room2) room2.triggerDashAction(getMoveInput());
+      else triggerDash2D();
+    });
     bindTap('btn-luck-2d', triggerLuck2D);
     bindTap('btn-luck-r1', advanceToNextRoom);
 
@@ -2784,18 +2840,23 @@
       if (e.code === 'Space') {
         if (mode === 'room1') return; // Handled by Room1Golf two-stage hold/release swing
         e.preventDefault();
-        if (mode === '2d') triggerSwing2D();
+        if (mode === 'room2' && room2) room2.triggerSwingAction();
+        else if (mode === '2d') triggerSwing2D();
         else if (room4) room4.fire(false);
       } else if (e.code === 'KeyE') {
         if (mode === 'room1') return;
-        if (mode === '2d') triggerHack2D();
+        if (mode === 'room2' && room2) room2.triggerHackAction();
+        else if (mode === '2d') triggerHack2D();
         else if (room4) room4.toggleVisor();
+      } else if (e.code === 'Escape') {
+        if (mode === 'room2' && room2 && room2.phase === 'math_hack') room2.closeMathHack();
       } else if (e.code === 'KeyQ') {
         if (mode === 'room1' && room1 && room1.jumbleActive) return;
         advanceToNextRoom();
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         if (mode === 'room1') return;
-        if (mode === '2d') triggerDash2D();
+        if (mode === 'room2' && room2) room2.triggerDashAction(getMoveInput());
+        else if (mode === '2d') triggerDash2D();
         else if (room4) {
           const mv = getMoveInput();
           room4.triggerDash(mv.x, mv.y);
@@ -2845,6 +2906,9 @@
       if (mode === 'room1' && room1) {
         room1.update(rawDt);
         room1.draw(ctx, window.innerWidth, window.innerHeight);
+      } else if (mode === 'room2' && room2) {
+        room2.update(rawDt, getMoveInput());
+        room2.draw(ctx, window.innerWidth, window.innerHeight);
       } else if (mode === '2d') {
         update2D(rawDt);
         draw2D();
@@ -2861,6 +2925,8 @@
       updateHUD();
     } else if (mode === 'room1' && room1) {
       room1.draw(ctx, window.innerWidth, window.innerHeight);
+    } else if (mode === 'room2' && room2) {
+      room2.draw(ctx, window.innerWidth, window.innerHeight);
     } else if (mode === '2d' && roomData) {
       draw2D();
     }

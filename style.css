@@ -1628,3 +1628,243 @@ html, body {
   #r1-pip { top: 42px; right: 8px; width: 210px; }
   .r1-pip-screen { height: 92px; }
 }
+
+/* ==================== ROOM 2: BALCONY CONSERVATORY UI ==================== */
+#room2-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+}
+
+#r2-hack-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  animation: fadeSlideIn 0.2s ease-out;
+}
+
+.r2-prompt-btn {
+  cursor: pointer;
+  padding: 10px 18px;
+  border-radius: 99px;
+  border: 2px solid var(--cyan);
+  background: rgba(6, 20, 32, 0.92);
+  color: #d6fbff;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.55);
+}
+
+.r2-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 9, 18, 0.72);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: auto;
+  animation: r2FadeIn 0.25s ease-out;
+}
+
+@keyframes r2FadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.r2-math-card {
+  width: min(440px, 92vw);
+  background: rgba(8, 15, 26, 0.95);
+  border: 2.5px solid var(--cyan);
+  border-radius: 14px;
+  padding: 16px 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 229, 255, 0.3);
+  text-align: center;
+}
+
+.r2-math-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: var(--cyan);
+  margin-bottom: 10px;
+}
+
+.r2-math-eq {
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-shadow: 0 0 16px rgba(255, 204, 51, 0.45);
+  padding: 10px 0 8px;
+}
+
+.r2-math-feedback {
+  font-size: 11.5px;
+  color: #bceeff;
+  margin-bottom: 14px;
+  min-height: 16px;
+}
+
+.r2-math-feedback.error {
+  color: var(--crimson);
+  font-weight: 800;
+}
+
+.r2-math-opts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.r2-math-btn {
+  cursor: pointer;
+  padding: 13px 6px;
+  border-radius: 10px;
+  border: 2px solid rgba(0, 229, 255, 0.65);
+  background: rgba(12, 28, 44, 0.92);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 900;
+  transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.r2-math-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--emerald);
+  box-shadow: 0 0 16px rgba(0, 245, 155, 0.45);
+}
+
+/* NUR5-E End-of-Room Scene — Open Conservatory Background, Room 1 Promo Layout!
+   NUR5-E Upper-Left | Player Upper-Right | Dialogue Lower-Right */
+.r2-nur5e-overlay {
+  position: fixed;
+  inset: 0;
+  background: none;
+  pointer-events: none;
+  animation: r2FadeIn 0.25s ease-out;
+}
+
+/* NUR5-E Portrait — Upper-Left (tall, full transparent figure, zero cropping!) */
+.r2-nur5e-slot {
+  position: fixed;
+  top: 50px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  animation: promoBounce 2.6s infinite ease-in-out;
+}
+
+.r2-nur5e-portrait {
+  width: 190px;
+  height: 315px;
+  object-fit: contain;
+  object-position: bottom center;
+  background: radial-gradient(ellipse at 50% 52%, rgba(235, 248, 255, 0.9) 0%, rgba(190, 232, 245, 0.55) 54%, rgba(0, 229, 255, 0) 78%);
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 16px rgba(0, 229, 255, 0.4));
+}
+
+/* Player Portrait — Upper-Right (80's promo cut-in facing left toward NUR5-E!) */
+.r2-player-slot {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  animation: promoBounce 2.8s infinite ease-in-out reverse;
+}
+
+.r2-player-portrait {
+  width: 185px;
+  height: 185px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 4px solid var(--emerald);
+  outline: 3px solid #050811;
+  background: radial-gradient(circle at 50% 45%, #ffffff 58%, #cef5e8 100%);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(0, 245, 155, 0.55);
+  padding: 6px;
+}
+
+/* NUR5-E Dialogue Box — Lower-Right (leaves center green & cup completely visible!) */
+.r2-nur5e-box {
+  position: fixed;
+  right: 94px;
+  bottom: 14px;
+  width: min(460px, calc(100vw - 240px));
+  background: rgba(9, 13, 22, 0.93);
+  border: 2.5px solid rgba(0, 245, 155, 0.65);
+  border-radius: 12px;
+  padding: 13px 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 229, 255, 0.2);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.r2-nur5e-header {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--gold);
+}
+
+.r2-nur5e-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.44;
+  color: #f1f8ff;
+}
+
+.r2-continue-btn {
+  align-self: flex-start;
+  padding: 9px 16px;
+  font-size: 11.5px;
+  letter-spacing: 1.2px;
+}
+
+.r2-slot-tag {
+  margin-top: -12px;
+  z-index: 2;
+  padding: 3px 14px;
+  background: linear-gradient(90deg, var(--emerald), var(--cyan));
+  color: #050a14;
+  border: 2px solid #050811;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72);
+  transform: skewX(-8deg);
+}
+
+.r2-slot-tag.nur5e {
+  background: linear-gradient(90deg, #ff2e5b, #ffcc33);
+}
+
+@media (max-height: 440px) {
+  .r2-nur5e-slot { top: 42px; left: 10px; }
+  .r2-nur5e-portrait { width: 122px; height: 215px; }
+  .r2-player-slot { top: 44px; right: 10px; }
+  .r2-player-portrait { width: 112px; height: 112px; border-width: 3px; }
+  .r2-nur5e-box { right: 78px; bottom: 8px; width: min(390px, 56vw); padding: 9px 11px; gap: 5px; }
+  .r2-nur5e-text { font-size: 11px; line-height: 1.32; }
+  .r2-slot-tag { font-size: 9.5px; padding: 2px 9px; }
+}

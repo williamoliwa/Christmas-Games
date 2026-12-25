@@ -247,6 +247,46 @@
     </button>
   </div>
 
+  <!-- Room 2: Balcony Conservatory Math Hack & NUR5-E Pop-Up Overlay -->
+  <div id="room2-ui" class="hidden">
+    <!-- Floating Proximity Prompt near Bottom-Right Railing Terminal -->
+    <div id="r2-hack-prompt" class="hidden">
+      <button id="r2-hack-prompt-btn" class="r2-prompt-btn">⚡ HACK MATH TERMINAL [E]</button>
+    </div>
+
+    <!-- Easy Math Hack Puzzle Modal -->
+    <div id="r2-math-modal" class="r2-modal-backdrop hidden">
+      <div class="r2-math-card">
+        <div class="r2-math-head">
+          <span>M12GUIs RELAY NODE // TARGETING MATRIX OVERRIDE</span>
+          <button id="r2-math-close" class="r1-mini-btn">ESC</button>
+        </div>
+        <div id="r2-math-eq" class="r2-math-eq">4 + ? = 11</div>
+        <div id="r2-math-feedback" class="r2-math-feedback">Solve to flip the drone swarm against itself!</div>
+        <div id="r2-math-opts" class="r2-math-opts"></div>
+      </div>
+    </div>
+
+    <!-- End-of-Room NUR5-E Dialogue Scene (Room 1 Style: NUR5-E Upper-Left, Player Upper-Right, Dialogue Lower-Right, Live Conservatory Visible!) -->
+    <div id="r2-nur5e-modal" class="r2-nur5e-overlay hidden">
+      <div class="r2-nur5e-slot">
+        <img src="Nur5E.png" alt="NUR5-E" class="r2-nur5e-portrait">
+        <span class="r2-slot-tag nur5e">NUR5-E</span>
+      </div>
+
+      <div class="r2-player-slot">
+        <img src="player_token.png" alt="Juliet" class="r2-player-portrait">
+        <span class="r2-slot-tag">JULIET</span>
+      </div>
+
+      <div class="r2-nur5e-box">
+        <div class="r2-nur5e-header">NUR5-E // CONSERVATORY GUARDIAN</div>
+        <p id="r2-nur5e-text" class="r2-nur5e-text"></p>
+        <button id="r2-btn-continue" class="r1-opt-btn emerald r2-continue-btn">CONTINUE TO ROOM 3 →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Screen Effects: Damage Vignette, Glitch Transition, Core Shatter Flash -->
   <div id="damage-flash"></div>
   <div id="glitch-transition" class="hidden">
@@ -353,6 +393,7 @@
   <script src="audio.js"></script>
   <script src="rooms.js"></script>
   <script src="room1_golf.js"></script>
+  <script src="room2_conservatory.js"></script>
   <script src="room4_fps.js"></script>
   <script src="game.js"></script>
 </body>

@@ -7,12 +7,12 @@
       this.muted = false;
       this.lastSirenTime = 0;
 
-      // Grunge rock beat loop state
+      // Background soundtrack loop state ('grunge' | 'metal')
       this.musicGain = null;
       this.distCurve = null;
-      this.grungeTimer = null;
-      this.grungeRunning = false;
-      this.grungeStep = 0;
+      this.musicTimer = null;
+      this.currentTrack = null;
+      this.musicStep = 0;
     }
 
     ensure() {
@@ -206,33 +206,223 @@
       this.tone('sine', 780, 480, 0.45, 0.055, 0.46);
     }
 
-    // ==================== BROODING GRUNGE ROCK BEAT LOOP ====================
+    // ==================== ROOM 2 DRONE & AI SWARM SFX ====================
 
-    startGrungeBeat() {
-      if (this.grungeRunning) return;
-      const ctx = this.ensure();
-      if (!ctx && !this.ctx) return;
-      this.grungeRunning = true;
-      this.grungeStep = 0;
-
-      // 88 BPM brooding grunge groove (eighth-note step = 340ms, 16th-note = 170ms)
-      const stepMs = 170;
-      const tickStep = () => {
-        if (!this.grungeRunning) return;
-        if (this.ctx && this.ctx.state === 'running' && !this.muted) {
-          this.triggerGrungeStep(this.grungeStep);
-        }
-        this.grungeStep = (this.grungeStep + 1) % 64; // 4-bar cycle (16 sixteenths per bar)
-      };
-      tickStep();
-      this.grungeTimer = setInterval(tickStep, stepMs);
+    playMathClick() {
+      this.tone('square', 780, 1080, 0.05, 0.08);
     }
 
-    stopGrungeBeat() {
-      this.grungeRunning = false;
-      if (this.grungeTimer) {
-        clearInterval(this.grungeTimer);
-        this.grungeTimer = null;
+    playDroneClang() {
+      // Crisp metallic impact when a golf ball smacks an M12GUIs drone
+      this.noise(0.08, 0.22, 2400, 'bandpass', 1100);
+      this.tone('square', 640, 290, 0.11, 0.16);
+      this.tone('triangle', 1180, 740, 0.14, 0.14, 0.01);
+    }
+
+    playSwarmBuzz() {
+      // Electric cyber-swarm eruption buzz + rising data trill
+      this.noise(0.45, 0.18, 900, 'bandpass', 3200);
+      this.tone('sawtooth', 180, 620, 0.32, 0.12, 0);
+      this.tone('square', 360, 940, 0.28, 0.09, 0.08);
+      this.tone('sawtooth', 520, 1280, 0.25, 0.08, 0.18);
+    }
+
+    playDroneStun() {
+      // High-voltage EMP crackle + descending servo shutdown whine
+      this.noise(0.18, 0.22, 2800, 'highpass', 900);
+      this.tone('sawtooth', 880, 140, 0.26, 0.16);
+      this.tone('square', 520, 95, 0.22, 0.11, 0.04);
+    }
+
+    // ==================== TRACK SWITCHER (GRUNGE & FAST LOW METAL) ====================
+
+    stopMusic() {
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+      this.currentTrack = null;
+    }
+
+    startGrungeBeat() {
+      if (this.currentTrack === 'grunge' && this.musicTimer) return;
+      this.stopMusic();
+      const ctx = this.ensure();
+      if (!ctx && !this.ctx) return;
+      this.currentTrack = 'grunge';
+      this.musicStep = 0;
+
+      // 88 BPM brooding grunge groove (16th-note = 170ms)
+      const stepMs = 170;
+      const tickStep = () => {
+        if (this.currentTrack !== 'grunge') return;
+        if (this.ctx && this.ctx.state === 'running' && !this.muted) {
+          this.triggerGrungeStep(this.musicStep);
+        }
+        this.musicStep = (this.musicStep + 1) % 64;
+      };
+      tickStep();
+      this.musicTimer = setInterval(tickStep, stepMs);
+    }
+
+    startMetalBeat() {
+      if (this.currentTrack === 'metal' && this.musicTimer) return;
+      this.stopMusic();
+      const ctx = this.ensure();
+      if (!ctx && !this.ctx) return;
+      this.currentTrack = 'metal';
+      this.musicStep = 0;
+
+      // 150 BPM low, quick chugging cyber-metal groove (16th-note = 100ms)
+      const stepMs = 100;
+      const tickStep = () => {
+        if (this.currentTrack !== 'metal') return;
+        if (this.ctx && this.ctx.state === 'running' && !this.muted) {
+          this.triggerMetalStep(this.musicStep);
+        }
+        this.musicStep = (this.musicStep + 1) % 64;
+      };
+      tickStep();
+      this.musicTimer = setInterval(tickStep, stepMs);
+    }
+
+    triggerMetalStep(step) {
+      const ctx = this.ctx;
+      if (!ctx || !this.musicGain) return;
+      const now = ctx.currentTime;
+      const bar = Math.floor(step / 16); // 0..3
+      const s = step % 16; // 0..15
+
+      // Low Drop-B / Phrygian Metal Chug Riff (B1=61.74, C2=65.41, D2=73.42, Eb2=77.78, F2=87.31, A1=55.00)
+      const chugBars = [
+        { 0: 61.74, 2: 61.74, 3: 61.74, 4: 65.41, 6: 61.74, 8: 61.74, 10: 73.42, 12: 65.41, 14: 61.74 },
+        { 0: 61.74, 2: 61.74, 3: 61.74, 4: 77.78, 6: 73.42, 8: 65.41, 10: 61.74, 12: 55.0, 14: 61.74 },
+        { 0: 61.74, 1: 61.74, 2: 61.74, 4: 87.31, 6: 77.78, 8: 61.74, 10: 65.41, 12: 73.42, 14: 65.41 },
+        { 0: 73.42, 2: 65.41, 4: 61.74, 6: 55.0, 8: 61.74, 10: 61.74, 12: 55.0, 14: 58.27 }
+      ];
+
+      // 1. Fast Double-Kick Metal Gallop
+      if (s === 0 || s === 2 || s === 3 || s === 6 || s === 8 || s === 10 || s === 11 || s === 14) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.085);
+        g.gain.setValueAtTime(0.5, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(g);
+        g.connect(this.musicGain);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      // 2. Tight Aggressive Snare on 2 & 4 (steps 4 & 12) + double-hit turnaround on bar 3
+      if (s === 4 || s === 12 || (bar === 3 && (s === 14 || s === 15))) {
+        const dur = s >= 14 ? 0.08 : 0.14;
+        const sampleCount = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) d[i] = Math.random() * 2 - 1;
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1750;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(s >= 14 ? 0.2 : 0.36, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        nSrc.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.musicGain);
+        nSrc.start(now);
+
+        const body = ctx.createOscillator();
+        const bg = ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(215, now);
+        body.frequency.exponentialRampToValueAtTime(110, now + 0.065);
+        bg.gain.setValueAtTime(0.24, now);
+        bg.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        body.connect(bg);
+        bg.connect(this.musicGain);
+        body.start(now);
+        body.stop(now + 0.085);
+      }
+
+      // 3. Quick Metallic Hi-Hat / Crash on 8ths
+      if (s % 2 === 0) {
+        const isCrash = bar === 0 && s === 0;
+        const dur = isCrash ? 0.34 : 0.04;
+        const sampleCount = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) d[i] = Math.random() * 2 - 1;
+        const hSrc = ctx.createBufferSource();
+        hSrc.buffer = buf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = isCrash ? 4600 : 7600;
+        const hg = ctx.createGain();
+        hg.gain.setValueAtTime(isCrash ? 0.2 : 0.095, now);
+        hg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        hSrc.connect(hp);
+        hp.connect(hg);
+        hg.connect(this.musicGain);
+        hSrc.start(now);
+      }
+
+      // 4. Low Palm-Muted Chugging Metal Guitar & Heavy Sub Bass
+      const noteFreq = chugBars[bar][s];
+      if (noteFreq) {
+        const isAccent = s === 4 || s === 12 || s === 0;
+        const dur = isAccent ? 0.22 : 0.14;
+        const shaper = ctx.createWaveShaper();
+        shaper.curve = this.distCurve;
+        shaper.oversample = '2x';
+
+        // Low, dark guitar cabinet filter so it stays heavy and low-end!
+        const cab = ctx.createBiquadFilter();
+        cab.type = 'lowpass';
+        cab.frequency.setValueAtTime(isAccent ? 1180 : 880, now);
+        cab.Q.value = 1.9;
+
+        const gtrGain = ctx.createGain();
+        gtrGain.gain.setValueAtTime(0.001, now);
+        gtrGain.gain.linearRampToValueAtTime(isAccent ? 0.2 : 0.15, now + 0.008);
+        gtrGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        [1, 1.498].forEach((mult, idx) => {
+          const o = ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(noteFreq * mult, now);
+          const og = ctx.createGain();
+          og.gain.value = idx === 0 ? 0.56 : 0.42;
+          o.connect(og);
+          og.connect(shaper);
+          o.start(now);
+          o.stop(now + dur + 0.03);
+        });
+
+        shaper.connect(cab);
+        cab.connect(gtrGain);
+        gtrGain.connect(this.musicGain);
+
+        // Tight low metal bass locking the chug
+        const bass = ctx.createOscillator();
+        const bf = ctx.createBiquadFilter();
+        const bg = ctx.createGain();
+        bass.type = 'triangle';
+        bass.frequency.setValueAtTime(noteFreq, now);
+        bf.type = 'lowpass';
+        bf.frequency.value = 260;
+        bg.gain.setValueAtTime(0.001, now);
+        bg.gain.linearRampToValueAtTime(0.32, now + 0.01);
+        bg.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.03);
+        bass.connect(bf);
+        bf.connect(bg);
+        bg.connect(this.musicGain);
+        bass.start(now);
+        bass.stop(now + dur + 0.05);
       }
     }
 
