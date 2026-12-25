@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#050811">
+  <title>Verona Club: Fairway of Star-Crossed Data</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Game Viewports -->
+  <canvas id="game2d"></canvas>
+  <div id="game3d" class="hidden"></div>
+
+  <!-- Room 4 3D Visor / Crosshair Overlay -->
+  <div id="fps-overlay" class="hidden">
+    <div id="visor-scanlines"></div>
+    <div id="visor-frame">
+      <span class="vf-corner tl"></span>
+      <span class="vf-corner tr"></span>
+      <span class="vf-corner bl"></span>
+      <span class="vf-corner br"></span>
+      <div id="visor-status-tag">NETRUNNER VISOR // ACTIVE</div>
+    </div>
+    <div id="fps-crosshair">
+      <div class="ch-dot"></div>
+      <div class="ch-ring"></div>
+      <div id="hack-lock-ring">
+        <svg viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="28" class="lock-bg"></circle>
+          <circle cx="32" cy="32" r="28" class="lock-fg" id="hack-lock-arc"></circle>
+        </svg>
+        <div id="hack-lock-label">LOCKING...</div>
+      </div>
+    </div>
+    <div id="boss-hud">
+      <div class="boss-title-row">
+        <span class="boss-name">TYBALT // SERVER CRYPT ENFORCER</span>
+        <span id="boss-shield-badge" class="shield-on">SHIELDED (2 PYLONS)</span>
+      </div>
+      <div class="boss-bar-track">
+        <div id="boss-hp-fill"></div>
+      </div>
+      <div class="boss-hint" id="boss-hint">TIP: Toggle VISOR to slow time &amp; hack red Shield Pylons or Ceiling Turrets</div>
+    </div>
+  </div>
+
+  <!-- Top Compact Translucent HUD -->
+  <header id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="stat-group">
+        <span class="stat-label">HP</span>
+        <div class="bar-track hp-track">
+          <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+        </div>
+        <span id="hud-hp-text" class="stat-val">100</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">ARM</span>
+        <div id="hud-armor-pips" class="armor-pips"></div>
+        <span id="hud-armor-text" class="stat-val">40</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">BALL</span>
+        <div id="hud-balls" class="ball-dots"></div>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div id="hud-room-title">ROOM 1/5 — PRO-AM GATE</div>
+      <div id="hud-objective"><span class="obj-pulse"></span><span id="hud-objective-text">Disable Gate Lasers</span></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stat-group luck-group">
+        <span class="stat-label gold">LUCK</span>
+        <div class="bar-track luck-track">
+          <div id="hud-luck-fill" class="bar-fill luck-fill"></div>
+        </div>
+        <span id="hud-luck-text" class="stat-val gold">0%</span>
+      </div>
+      <div id="hud-timer" class="hud-timer">00:00</div>
+      <button id="btn-mute" class="hud-icon-btn" aria-label="Toggle Sound" title="Toggle Sound">SFX</button>
+    </div>
+  </header>
+
+  <!-- Floating Story / Comms Toast -->
+  <div id="comms-banner" class="hidden">
+    <div class="comms-header">
+      <span class="comms-dot"></span>
+      <span id="comms-sender">ENCRYPTED INTERCEPT</span>
+    </div>
+    <p id="comms-text"></p>
+  </div>
+
+  <!-- Touch & Action Controls Overlay -->
+  <div id="controls-layer" class="hidden">
+    <!-- Left Virtual Joystick -->
+    <div id="joystick-zone">
+      <div id="joystick-base">
+        <div id="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Subtle Aim Hint (2D & 3D) -->
+    <div id="aim-hint">DRAG RIGHT TO AIM / PUTT</div>
+
+    <!-- 2D Right Action Buttons -->
+    <div id="actions-2d" class="action-cluster">
+      <button id="btn-luck-2d" class="act-btn luck-btn">
+        <span class="btn-main">LUCK</span>
+        <span class="btn-sub">Q</span>
+      </button>
+      <button id="btn-dash-2d" class="act-btn dash-btn hidden">
+        <span class="btn-main">DASH</span>
+        <span class="btn-sub">SHIFT</span>
+      </button>
+      <button id="btn-hack-2d" class="act-btn hack-btn">
+        <span class="btn-main">HACK</span>
+        <span class="btn-sub">E</span>
+        <div class="cd-overlay" id="cd-hack-2d"></div>
+      </button>
+      <button id="btn-swing-2d" class="act-btn swing-btn">
+        <span class="btn-main">SWING</span>
+        <span class="btn-sub">SPC</span>
+        <div class="cd-overlay" id="cd-swing-2d"></div>
+      </button>
+    </div>
+
+    <!-- 3D FPS Right Action Buttons -->
+    <div id="actions-3d" class="action-cluster hidden">
+      <button id="btn-luck-3d" class="act-btn luck-btn">
+        <span class="btn-main">LUCK</span>
+        <span class="btn-sub">Q</span>
+      </button>
+      <button id="btn-dash-3d" class="act-btn dash-btn hidden">
+        <span class="btn-main">DASH</span>
+        <span class="btn-sub">SHIFT</span>
+      </button>
+      <button id="btn-visor-3d" class="act-btn visor-btn">
+        <span class="btn-main">VISOR</span>
+        <span class="btn-sub">E</span>
+      </button>
+      <button id="btn-fire-3d" class="act-btn fire-btn">
+        <span class="btn-main">FIRE</span>
+        <span class="btn-sub">SPC</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Room 1: Turn-Based Golf & MercUI2o Encounter Overlay -->
+  <div id="room1-ui" class="hidden">
+    <!-- Top-Right Picture-in-Picture Ball Flight Cam + Telemetry -->
+    <div id="r1-pip" class="hidden">
+      <div class="r1-pip-header">
+        <span class="r1-pip-rec"></span>
+        <span>FLIGHT CAM // BALL TRACKER</span>
+      </div>
+      <div class="r1-pip-screen">
+        <canvas id="r1-pip-canvas" width="248" height="118"></canvas>
+        <div id="r1-pip-glitch" class="hidden">
+          <span>BALL SWEPT // RESET</span>
+        </div>
+      </div>
+      <div class="r1-pip-stats">
+        <div class="r1-stat"><span>HANGTIME</span><strong id="r1-stat-hang">0.00s</strong></div>
+        <div class="r1-stat"><span>APEX</span><strong id="r1-stat-apex">0 FT</strong></div>
+        <div class="r1-stat"><span>DIST</span><strong id="r1-stat-dist">0 YDS</strong></div>
+        <div class="r1-stat"><span>SPEED</span><strong id="r1-stat-speed">0 MPH</strong></div>
+      </div>
+    </div>
+
+    <!-- Sequence 1: MercUI2o Dialogue & AI Hack Jumble Panel -->
+    <div id="r1-dialogue" class="r1-bottom-panel">
+      <div class="r1-portrait-wrap">
+        <img src="mercuio_portrait.png" alt="MercUI2o" class="r1-portrait">
+        <span class="r1-portrait-tag">MERCUI2O</span>
+      </div>
+      <div class="r1-diag-body">
+        <div class="r1-diag-header">MERCUI2O // CYBER-CADDIE &amp; DATA-BROKER</div>
+        <p id="r1-diag-text" class="r1-diag-text"></p>
+
+        <!-- Embedded Letter-Jumble AI Hack Mini-Game -->
+        <div id="r1-jumble-box" class="hidden">
+          <div class="r1-jumble-top">
+            <span id="r1-jumble-status">Unscramble to hack AI</span>
+            <button id="r1-jumble-clear" class="r1-mini-btn">CLEAR</button>
+          </div>
+          <div id="r1-jumble-slots" class="r1-jumble-slots"></div>
+          <div id="r1-jumble-letters" class="r1-jumble-letters"></div>
+        </div>
+
+        <!-- Turn-Based Dialogue Option Buttons -->
+        <div id="r1-diag-choices" class="r1-choices-row">
+          <button id="r1-opt-hint" class="r1-opt-btn">[1] Ask for Hint</button>
+          <button id="r1-opt-hack" class="r1-opt-btn cyan">[2] Hack MercUI2o's AI</button>
+          <button id="r1-opt-prose" class="r1-opt-btn crimson">[3] Listen to His Prose</button>
+          <button id="r1-btn-tee" class="r1-opt-btn emerald">STEP UP TO TEE →</button>
+        </div>
+
+        <!-- Hole-in-One Victory Action -->
+        <div id="r1-diag-victory" class="r1-choices-row hidden">
+          <button id="r1-btn-next-room" class="r1-opt-btn emerald">CLAIM UPGRADE &amp; ENTER ROOM 2 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sequence 2: Two-Stage Hold-Click / Touch Swing Panel -->
+    <div id="r1-swing-panel" class="r1-bottom-panel r1-swing-panel hidden">
+      <div class="r1-swing-head">
+        <div>
+          <div id="r1-swing-label" class="r1-swing-title">STAGE 1 — SWING POWER</div>
+          <div id="r1-swing-sub" class="r1-swing-sub">HOLD &amp; RELEASE TO CHARGE SWING SPEED</div>
+        </div>
+        <button id="r1-btn-talk" class="r1-mini-btn">TALK TO MERCUI2O</button>
+      </div>
+
+      <div id="r1-shot-feedback" class="r1-feedback"></div>
+
+      <div class="r1-meters">
+        <!-- Stage 1 Power Meter -->
+        <div id="r1-power-row" class="r1-meter-row active-stage">
+          <span class="r1-m-lbl">1. POWER</span>
+          <div class="r1-m-track">
+            <div id="r1-power-sweet" class="r1-sweet-zone"></div>
+            <div id="r1-power-fill" class="r1-power-fill"></div>
+          </div>
+        </div>
+
+        <!-- Stage 2 Impact Accuracy / Spin Meter -->
+        <div id="r1-acc-row" class="r1-meter-row">
+          <span class="r1-m-lbl">2. IMPACT</span>
+          <div class="r1-m-track acc-track">
+            <div id="r1-acc-sweet" class="r1-sweet-zone"></div>
+            <div id="r1-acc-needle" class="r1-acc-needle"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="r1-swing-btn" class="r1-swing-cta stage1">HOLD TO CHARGE POWER (SPACE)</button>
+    </div>
+
+    <!-- Room 1 LUCK Instant-Advance Button (kept active as requested) -->
+    <button id="btn-luck-r1" class="act-btn luck-btn r1-luck-corner">
+      <span class="btn-main">LUCK</span>
+      <span class="btn-sub">Q</span>
+    </button>
+  </div>
+
+  <!-- Screen Effects: Damage Vignette, Glitch Transition, Core Shatter Flash -->
+  <div id="damage-flash"></div>
+  <div id="glitch-transition" class="hidden">
+    <div class="glitch-scan"></div>
+    <div class="glitch-content">
+      <div class="glitch-code" id="glitch-title">UPLINKING // SERVER CRYPT 3D</div>
+      <div class="glitch-sub" id="glitch-sub">MOUNTING CYBERDECK VISOR INTERFACE...</div>
+    </div>
+  </div>
+  <div id="shatter-flash"></div>
+
+  <!-- Title Screen -->
+  <section id="title-screen" class="modal-screen">
+    <div class="title-bg-grid"></div>
+    <div class="title-card">
+      <div class="faction-tag">
+        <span class="capulet">C ApUl@s</span>
+        <span class="vs">vs.</span>
+        <span class="montague">M12GUIs</span>
+      </div>
+      <h1 class="game-title">VERONA CLUB</h1>
+      <p class="game-subtitle">FAIRWAY OF STAR-CROSSED DATA</p>
+      <p class="game-blurb">
+        Midnight at the C ApUl@s Pro-Am Gala. Armed with your tactical golf rig and cyberdeck visor, bank smart-balls, hack security grids, survive the 3D Penthouse Server Crypt, and extract Romeo &amp; Juliet from the 18th green.
+      </p>
+      <div class="controls-preview">
+        <span><strong>Move:</strong> Left Stick / WASD</span>
+        <span><strong>Putt &amp; Bank:</strong> Drag Right / Mouse</span>
+        <span><strong>Actions:</strong> SWING / HACK / VISOR / LUCK</span>
+      </div>
+      <button id="btn-start" class="primary-cta">TAP TO PLAY</button>
+    </div>
+  </section>
+
+  <!-- Post-Room Upgrade Modal -->
+  <section id="upgrade-modal" class="modal-screen hidden">
+    <div class="modal-panel">
+      <div class="modal-eyebrow" id="upgrade-eyebrow">ROOM CLEARED // RIG CALIBRATION</div>
+      <h2 class="modal-title">SELECT 1 TACTICAL UPGRADE</h2>
+      <div id="upgrade-cards" class="card-grid"></div>
+    </div>
+  </section>
+
+  <!-- Room 5 Final Choice Modal -->
+  <section id="choice-modal" class="modal-screen hidden">
+    <div class="modal-panel">
+      <div class="modal-eyebrow">18TH HOLE SUNK // SKIFF FORCEFIELD DOWN</div>
+      <h2 class="modal-title">CHOOSE VERONA'S FATE</h2>
+      <p class="modal-desc">Romeo &amp; Juliet wave from the hovering extraction skiff. Tybalt's master data core is live on your visor.</p>
+      <div class="card-grid two-col">
+        <button class="choice-card capulet-border" data-choice="expose">
+          <div class="choice-badge">OPTION 01 // TRUTH PROTOCOL</div>
+          <h3>EXPOSE BOTH FAMILIES</h3>
+          <p>Broadcast Tybalt's kill-switch ledger across every net node in Verona, shattering the C ApUl@s vs. M12GUIs blood feud forever.</p>
+        </button>
+        <button class="choice-card montague-border" data-choice="fake">
+          <div class="choice-badge">OPTION 02 // GHOST PROTOCOL</div>
+          <h3>FAKE THEIR DEATHS</h3>
+          <p>Rewrite the country club's biometric servers so all three of you flatline on paper and vanish clean into the midnight skyline.</p>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Victory End Screen -->
+  <section id="end-screen" class="modal-screen hidden">
+    <div class="modal-panel end-panel">
+      <div class="modal-eyebrow" id="end-eyebrow">EXTRACTION COMPLETE</div>
+      <h2 class="modal-title" id="end-title">STAR-CROSSED DATA LIBERATED</h2>
+      <p class="modal-desc" id="end-epilogue"></p>
+      <div class="stats-grid" id="end-stats"></div>
+      <div class="upgrades-summary">
+        <span class="summary-label">INSTALLED RIG UPGRADES</span>
+        <div id="end-upgrades" class="upgrade-pills"></div>
+      </div>
+      <button id="btn-play-again" class="primary-cta">PLAY AGAIN</button>
+    </div>
+  </section>
+
+  <!-- Game Over Modal -->
+  <section id="gameover-screen" class="modal-screen hidden">
+    <div class="modal-panel end-panel">
+      <div class="modal-eyebrow crimson">SIGNAL LOST // FLATLINED</div>
+      <h2 class="modal-title">CYBERDECK OFFLINE</h2>
+      <p class="modal-desc" id="gameover-desc">Security neutralized your rig before extraction.</p>
+      <div class="gameover-actions">
+        <button id="btn-retry-room" class="secondary-cta">RETRY CURRENT ROOM</button>
+        <button id="btn-restart-full" class="primary-cta">NEW RUN (ROOM 1)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Portrait Orientation Warning Overlay -->
+  <div id="rotate-overlay" class="hidden">
+    <div class="rotate-card">
+      <div class="phone-icon"></div>
+      <h2>ROTATE PHONE TO LANDSCAPE</h2>
+      <p>Verona Club is designed for widescreen tactical play.</p>
+    </div>
+  </div>
+
+  <!-- Three.js CDN (r128 UMD for zero-config global THREE + smooth mobile WebGL) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="audio.js"></script>
+  <script src="rooms.js"></script>
+  <script src="room1_golf.js"></script>
+  <script src="room4_fps.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
